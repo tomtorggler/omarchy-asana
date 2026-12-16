@@ -66,6 +66,7 @@ jq -c '.data // []' <<<"$sections" >"$work/sections.json"
 # At most 20 pages of 100 tasks. Past that the snapshot says it is truncated
 # rather than passing a partial list off as complete.
 offset=""
+started_at=$((${EPOCHREALTIME/[^0-9]/} / 1000)) # ms; every page is read after this
 for page_no in {01..20}; do
   page="$work/page-$page_no.json"
   api GET "/user_task_lists/$task_list_gid/tasks?completed_since=now&limit=100&opt_fields=$TASK_FIELDS${offset:+&offset=$offset}" >"$page" || exit $?
@@ -74,6 +75,7 @@ for page_no in {01..20}; do
 done
 
 snapshot=$(jq -cn \
+  --argjson startedAt "$started_at" \
   --slurpfile me "$work/me.json" \
   --slurpfile workspace "$work/workspace.json" \
   --arg taskListGid "$task_list_gid" \
@@ -81,6 +83,7 @@ snapshot=$(jq -cn \
   --slurpfile sections "$work/sections.json" \
   --slurpfile pages <(cat "$work"/page-*.json) \
   '{
+    startedAt: $startedAt,
     fetchedAt: (now | todate),
     user: {gid: $me[0].data.gid, name: $me[0].data.name},
     workspace: {gid: $workspace[0].gid, name: $workspace[0].name},

@@ -47,6 +47,11 @@ fetch() {
 [[ $(fetch 20) == '{"tasks":2000,"truncated":false}' ]] || fail "20 pages: $(fetch 20)"
 [[ $(fetch 21) == '{"tasks":2000,"truncated":true}' ]] || fail "21 pages: $(fetch 21)"
 
+before=$(date +%s%3N)
+fetch 1 >/dev/null
+started=$(jq '.startedAt' "$tmp/cache/omarchy-asana/tasks.json")
+((started >= before && started <= $(date +%s%3N))) || fail "startedAt $started is not the fetch's start in ms"
+
 touch "$tmp/logout"
 out=$(fetch 1 2>&1) && fail "fetch after sign-out succeeded: $out"
 [[ ! -e $tmp/cache/omarchy-asana/tasks.json ]] || fail "tasks written back after sign-out"

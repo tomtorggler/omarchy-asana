@@ -206,3 +206,16 @@ test('completion writes: a refresh that lands before the write result sends no r
 test('pruneCompleted keeps marks for tasks with a pending write', () => {
   assert.deepEqual(M.pruneCompleted({ a: true, gone: true }, snapshot, { gone: true }), { a: true, gone: true })
 })
+
+test('pruneCompleted drops marks for tasks reopened in Asana', () => {
+  const at = (startedAt) => ({ startedAt, tasks: [{ gid: 't' }] })
+  const prune = (snap, pending) => M.pruneCompleted({ t: true }, snap, pending || {}, { t: 100000 })
+  assert.deepEqual(prune(at(160000)), {})
+  // Started before the completion, or too soon after it to be sure.
+  assert.deepEqual(prune(at(99000)), { t: true })
+  assert.deepEqual(prune(at(101000)), { t: true })
+  // A write is in flight, or the snapshot predates startedAt.
+  assert.deepEqual(prune(at(160000), { t: true }), { t: true })
+  assert.deepEqual(prune({ tasks: [{ gid: 't' }] }), { t: true })
+  assert.deepEqual(M.pruneCompleted({ t: true }, at(160000), {}, {}), { t: true })
+})

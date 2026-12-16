@@ -35,6 +35,8 @@ Item {
   // a fetch drops them, so a mistaken completion can be undone.
   property var shownGids: ({})
   property var confirmedGids: ({})
+  // gid -> when Asana accepted the completion, in ms.
+  property var confirmedAt: ({})
   property bool completionsPending: false
   // The popup closed before every completion was written; fetch once they are.
   property bool refreshOwed: false
@@ -92,6 +94,7 @@ Item {
     service.snapshot = null
     service.shownGids = {}
     service.confirmedGids = {}
+    service.confirmedAt = {}
     service.completionsPending = false
     service.refreshOwed = false
     service.writeQueue = []
@@ -105,8 +108,8 @@ Item {
     // already dropped it; otherwise the write's result would read the
     // missing mark as an undo and send the opposite.
     var pending = service.pendingGids()
-    service.shownGids = Model.pruneCompleted(service.shownGids, next, pending)
-    service.confirmedGids = Model.pruneCompleted(service.confirmedGids, next, pending)
+    service.shownGids = Model.pruneCompleted(service.shownGids, next, pending, service.confirmedAt)
+    service.confirmedGids = Model.pruneCompleted(service.confirmedGids, next, pending, service.confirmedAt)
     if (!service.collapsedKnown) {
       service.collapsed = Model.defaultCollapsed(Model.buildSections(next, service.todayYmd), service.initiallyCollapsed)
       service.collapsedKnown = true
@@ -230,6 +233,7 @@ Item {
     var marks = Model.afterCompletionWrite(op.gid, op.completed, !result.error, service.shownGids, service.confirmedGids)
     service.shownGids = marks.shown
     service.confirmedGids = marks.confirmed
+    if (!result.error && op.completed) service.confirmedAt[op.gid] = Date.now()
     if (result.error)
       service.showNotice("Could not " + (op.completed ? "complete" : "reopen") + " “" + op.name + "”: " + result.error.message, "error")
     else if (Model.completionWrite(op.gid, marks.shown, marks.confirmed))

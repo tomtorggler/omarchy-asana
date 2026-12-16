@@ -102,9 +102,10 @@ Panel {
 
   function startAdding() {
     if (!root.canWrite) return
+    var keepDraft = root.adding
     root.adding = true
     Qt.callLater(function() {
-      addField.text = ""
+      if (!keepDraft) addField.text = ""
       addField.forceActiveFocus()
     })
   }
@@ -158,11 +159,26 @@ Panel {
 
   // Every monitor has its own copy of this widget, but only one answers IPC.
   // Commands go to the copy whose popup is open, if there is one.
-  function ipcPanel() {
+  function openPanel() {
     var peers = root.bar && typeof root.bar.moduleWidgets === "function" ? root.bar.moduleWidgets(root.moduleName) : []
     for (var i = 0; i < peers.length; i++)
       if (peers[i] && peers[i].opened === true) return peers[i]
-    return root
+    return root.opened ? root : null
+  }
+
+  // Open from IPC and return the copy that is open. The shell picks the one
+  // on the focused monitor.
+  function summonPanel() {
+    var panel = root.openPanel()
+    if (panel) return panel
+    var shell = root.bar ? root.bar.shell : null
+    if (!shell || typeof shell.summon !== "function" || !shell.summon(root.moduleName, "")) root.open()
+    return root.openPanel() || root
+  }
+
+  function closePanel() {
+    var panel = root.openPanel()
+    if (panel) panel.close()
   }
 
   onOpenedChanged: {
@@ -183,16 +199,15 @@ Panel {
 
   IpcHandler {
     target: root.moduleName
-    function open(): void { root.ipcPanel().open() }
-    function close(): void { root.ipcPanel().close() }
-    function show(): void { root.ipcPanel().open() }
-    function hide(): void { root.ipcPanel().close() }
-    function toggle(): void { root.ipcPanel().toggle() }
-    function add(): void {
-      var panel = root.ipcPanel()
-      panel.open()
-      panel.startAdding()
+    function open(): void { root.summonPanel() }
+    function close(): void { root.closePanel() }
+    function show(): void { root.summonPanel() }
+    function hide(): void { root.closePanel() }
+    function toggle(): void {
+      if (root.openPanel()) root.closePanel()
+      else root.summonPanel()
     }
+    function add(): void { root.summonPanel().startAdding() }
     function refresh(): string { root.refresh(); return root.asana ? "ok" : "unavailable" }
     function status(): string {
       return JSON.stringify({ counts: root.counts, truncated: root.snapshot ? root.snapshot.truncated === true : false, error: root.asana ? root.asana.error : null, fetchedAt: root.snapshot ? root.snapshot.fetchedAt : null })
