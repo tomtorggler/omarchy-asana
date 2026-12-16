@@ -408,14 +408,16 @@ Panel {
 
         // ---- The list view. It owns the scroll position, so the keyboard
         //      cursor stays in view as it moves. It gives up height when the
-        //      popup is capped, so the last rows can always be scrolled to.
+        //      popup is capped, so the last rows can always be scrolled to,
+        //      but never all of it: Column stops updating the y of an item
+        //      without height, and maxHeight depends on y.
         ListView {
           id: taskList
           readonly property real maxHeight: popup.fittedContentHeight(Infinity, content.maxPopupHeight)
             - popup.verticalContentInset - y - content.spacing - keyHints.implicitHeight
           visible: root.rows.length > 0
           width: parent.width
-          height: Math.max(0, Math.min(contentHeight, Style.space(560), maxHeight))
+          height: Math.max(1, Math.min(contentHeight, Style.space(560), maxHeight))
           clip: true
           boundsBehavior: Flickable.StopAtBounds
           interactive: contentHeight > height

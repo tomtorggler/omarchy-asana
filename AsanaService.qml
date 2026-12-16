@@ -36,6 +36,8 @@ Item {
   property var shownGids: ({})
   property var confirmedGids: ({})
   property bool completionsPending: false
+  // The popup closed before every completion was written; fetch once they are.
+  property bool refreshOwed: false
   // Bumped when the cache is cleared; a write started before that is
   // ignored when it ends, so it cannot bring old marks back.
   property int generation: 0
@@ -91,6 +93,7 @@ Item {
     service.shownGids = {}
     service.confirmedGids = {}
     service.completionsPending = false
+    service.refreshOwed = false
     service.writeQueue = []
     // Find out why (signed out, usually) rather than show an empty list.
     if (hadSnapshot) service.refresh()
@@ -171,7 +174,8 @@ Item {
   function flushCompletions() {
     if (!service.completionsPending) return
     service.completionsPending = false
-    if (!service.anyCompletionPending()) service.refresh()
+    service.refreshOwed = service.anyCompletionPending()
+    if (!service.refreshOwed) service.refresh()
   }
 
   function enqueueWrite(op) {
@@ -202,11 +206,15 @@ Item {
   function finishWrite(text) {
     var op = service.runningWrite
     service.runningWrite = null
-    var current = op.generation === service.generation
-    if (current) service.applyWriteResult(op, Model.parseTaskResult(text))
+    if (op.generation === service.generation) service.applyWriteResult(op, Model.parseTaskResult(text))
     service.runNextWrite()
-    // The popup closed while completions were pending: fetch now they are done.
-    if (current && op.kind === "completion" && !service.completionsPending && !service.anyCompletionPending()) service.refresh()
+    // Any write can be the last one: a queued completion that was toggled
+    // back is dropped without running. With new completions in an open popup,
+    // closing it fetches instead, so they can still be undone.
+    if (service.refreshOwed && !service.completionsPending && !service.anyCompletionPending()) {
+      service.refreshOwed = false
+      service.refresh()
+    }
   }
 
   function applyWriteResult(op, result) {
