@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // One task in the list: completion circle, name, subtask count, project
@@ -11,7 +12,7 @@ CursorSurface {
   property var task: null
   property color dim: Qt.darker(foreground, 1.5)
   property color faint: Util.alpha(foreground, 0.12)
-  property color urgent: Color.urgent
+  property color urgent: Commons.Color.urgent
   property string fontFamily: Style.font.family
 
   readonly property bool completed: task ? task.completed : false

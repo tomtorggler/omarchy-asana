@@ -3,6 +3,7 @@ import QtQuick.Controls as Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -30,10 +31,10 @@ Panel {
   property bool adding: false
   readonly property var currentRow: cursorIndex >= 0 && cursorIndex < rows.length ? rows[cursorIndex] : null
 
-  readonly property color foreground: root.bar ? root.bar.foreground : Color.popups.text
+  readonly property color foreground: root.bar ? root.bar.foreground : Commons.Color.popups.text
   readonly property color dim: Qt.darker(foreground, 1.5)
   readonly property color faint: Util.alpha(foreground, 0.12)
-  readonly property color urgent: root.bar ? root.bar.urgent : Color.urgent
+  readonly property color urgent: root.bar ? root.bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
   readonly property bool vertical: root.bar ? root.bar.vertical : false
 
@@ -365,7 +366,7 @@ Panel {
           textFormat: Text.PlainText
           wrapMode: Text.WordWrap
           text: visible ? root.asana.notice.text : ""
-          color: visible && root.asana.notice.tone === "error" ? root.urgent : Color.accent
+          color: visible && root.asana.notice.tone === "error" ? root.urgent : Commons.Color.accent
           font.family: root.fontFamily
           font.pixelSize: Style.font.bodySmall
         }
