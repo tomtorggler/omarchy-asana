@@ -47,10 +47,12 @@ fetch() {
 [[ $(fetch 20) == '{"tasks":2000,"truncated":false}' ]] || fail "20 pages: $(fetch 20)"
 [[ $(fetch 21) == '{"tasks":2000,"truncated":true}' ]] || fail "21 pages: $(fetch 21)"
 
-before=$(date +%s%3N)
+# Not date +%3N: uutils date, the default on Ubuntu 26.04, gets it wrong.
+now_ms() { echo $((${EPOCHREALTIME/[^0-9]/} / 1000)); }
+before=$(now_ms)
 fetch 1 >/dev/null
 started=$(jq '.startedAt' "$tmp/cache/omarchy-asana/tasks.json")
-((started >= before && started <= $(date +%s%3N))) || fail "startedAt $started is not the fetch's start in ms"
+((started >= before && started <= $(now_ms))) || fail "startedAt $started is not the fetch's start in ms"
 
 touch "$tmp/logout"
 out=$(fetch 1 2>&1) && fail "fetch after sign-out succeeded: $out"
