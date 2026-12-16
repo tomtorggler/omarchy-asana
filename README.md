@@ -13,7 +13,7 @@ From the popup you can open a task, check it off, and quick-add a new one.
 
 ## Requirements
 
-- Omarchy 4 (tested on 4.0.4)
+- Omarchy 4 (tested on 4.6.1)
 - `curl` and `jq`
 - `secret-tool` (package `libsecret`) to keep the token in the GNOME keyring;
   optional, see below
