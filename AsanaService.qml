@@ -138,6 +138,10 @@ Item {
     return service.pendingGids()[gid] === true
   }
 
+  function anyCompletionPending() {
+    return Object.keys(service.pendingGids()).length > 0
+  }
+
   // Check a task off, or reopen one checked off since the last fetch. The
   // mark shows at once. Each task has at most one write in flight; toggling
   // again meanwhile only changes the mark, and the write that follows sends
@@ -162,10 +166,12 @@ Item {
   }
 
   // Let the list catch up with completions once the popup is out of the way.
+  // A fetch that overtakes a write would still list the task, so with writes
+  // pending the last one to finish starts it instead.
   function flushCompletions() {
     if (!service.completionsPending) return
     service.completionsPending = false
-    service.refresh()
+    if (!service.anyCompletionPending()) service.refresh()
   }
 
   function enqueueWrite(op) {
@@ -196,8 +202,11 @@ Item {
   function finishWrite(text) {
     var op = service.runningWrite
     service.runningWrite = null
-    if (op.generation === service.generation) service.applyWriteResult(op, Model.parseTaskResult(text))
+    var current = op.generation === service.generation
+    if (current) service.applyWriteResult(op, Model.parseTaskResult(text))
     service.runNextWrite()
+    // The popup closed while completions were pending: fetch now they are done.
+    if (current && op.kind === "completion" && !service.completionsPending && !service.anyCompletionPending()) service.refresh()
   }
 
   function applyWriteResult(op, result) {

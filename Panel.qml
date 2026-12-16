@@ -156,6 +156,15 @@ Panel {
     root.controller.hide()
   }
 
+  // Every monitor has its own copy of this widget, but only one answers IPC.
+  // Commands go to the copy whose popup is open, if there is one.
+  function ipcPanel() {
+    var peers = root.bar && typeof root.bar.moduleWidgets === "function" ? root.bar.moduleWidgets(root.moduleName) : []
+    for (var i = 0; i < peers.length; i++)
+      if (peers[i] && peers[i].opened === true) return peers[i]
+    return root
+  }
+
   onOpenedChanged: {
     if (!root.asana) return
     if (opened) {
@@ -174,12 +183,16 @@ Panel {
 
   IpcHandler {
     target: root.moduleName
-    function open(): void { root.open() }
-    function close(): void { root.close() }
-    function show(): void { root.open() }
-    function hide(): void { root.close() }
-    function toggle(): void { root.toggle() }
-    function add(): void { root.open(); root.startAdding() }
+    function open(): void { root.ipcPanel().open() }
+    function close(): void { root.ipcPanel().close() }
+    function show(): void { root.ipcPanel().open() }
+    function hide(): void { root.ipcPanel().close() }
+    function toggle(): void { root.ipcPanel().toggle() }
+    function add(): void {
+      var panel = root.ipcPanel()
+      panel.open()
+      panel.startAdding()
+    }
     function refresh(): string { root.refresh(); return root.asana ? "ok" : "unavailable" }
     function status(): string {
       return JSON.stringify({ counts: root.counts, truncated: root.snapshot ? root.snapshot.truncated === true : false, error: root.asana ? root.asana.error : null, fetchedAt: root.snapshot ? root.snapshot.fetchedAt : null })
@@ -217,7 +230,7 @@ Panel {
     open: root.opened
     focusTarget: keyCatcher
     contentWidth: popup.fittedContentWidth(Style.space(640))
-    contentHeight: popup.fittedContentHeight(content.implicitHeight, Style.space(720))
+    contentHeight: popup.fittedContentHeight(content.implicitHeight, content.maxPopupHeight)
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -237,6 +250,7 @@ Panel {
 
       Column {
         id: content
+        readonly property real maxPopupHeight: Style.space(720)
         anchors.left: parent.left
         anchors.right: parent.right
         spacing: Style.space(8)
@@ -393,12 +407,15 @@ Panel {
         }
 
         // ---- The list view. It owns the scroll position, so the keyboard
-        //      cursor stays in view as it moves.
+        //      cursor stays in view as it moves. It gives up height when the
+        //      popup is capped, so the last rows can always be scrolled to.
         ListView {
           id: taskList
+          readonly property real maxHeight: popup.fittedContentHeight(Infinity, content.maxPopupHeight)
+            - popup.verticalContentInset - y - content.spacing - keyHints.implicitHeight
           visible: root.rows.length > 0
           width: parent.width
-          height: Math.min(contentHeight, Style.space(560))
+          height: Math.max(0, Math.min(contentHeight, Style.space(560), maxHeight))
           clip: true
           boundsBehavior: Flickable.StopAtBounds
           interactive: contentHeight > height
@@ -450,6 +467,7 @@ Panel {
 
         // ---- Key hints.
         Text {
+          id: keyHints
           x: Style.space(6)
           textFormat: Text.PlainText
           text: "↵ open · c complete · a add · h/l fold · r refresh · o open in Asana"
