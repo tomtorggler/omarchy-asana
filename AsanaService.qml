@@ -110,6 +110,9 @@ Item {
     var pending = service.pendingGids()
     service.shownGids = Model.pruneCompleted(service.shownGids, next, pending, service.confirmedAt)
     service.confirmedGids = Model.pruneCompleted(service.confirmedGids, next, pending, service.confirmedAt)
+    var times = {}
+    for (var gid in service.confirmedGids) times[gid] = service.confirmedAt[gid]
+    service.confirmedAt = times
     if (!service.collapsedKnown) {
       service.collapsed = Model.defaultCollapsed(Model.buildSections(next, service.todayYmd), service.initiallyCollapsed)
       service.collapsedKnown = true
