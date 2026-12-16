@@ -200,16 +200,26 @@ function defaultCollapsed(sections, names) {
   return collapsed
 }
 
+// A fetch starting this soon after a completion may not see it yet.
+var COMPLETION_SETTLE_MS = 5000
+
 // Drop completion marks for tasks the snapshot no longer contains; the fetch
-// has caught up with them. Tasks in pendingGids keep theirs until their
-// write is done.
-function pruneCompleted(marks, snapshot, pendingGids) {
-  var present = {}
-  for (var pending in pendingGids) if (pendingGids[pending]) present[pending] = true
+// has caught up with them. Snapshots hold only open tasks, so one that was
+// started after Asana accepted a completion (confirmedAt, gid -> ms) and
+// still has the task means it was reopened there: drop that mark too. Tasks
+// in pendingGids keep theirs until their write is done.
+function pruneCompleted(marks, snapshot, pendingGids, confirmedAt) {
+  var keep = {}
+  var startedAt = snapshot ? Number(snapshot.startedAt) : NaN
   var tasks = snapshot && snapshot.tasks ? snapshot.tasks : []
-  for (var i = 0; i < tasks.length; i++) if (tasks[i]) present[tasks[i].gid] = true
+  for (var i = 0; i < tasks.length; i++) {
+    if (!tasks[i]) continue
+    var confirmed = confirmedAt ? confirmedAt[tasks[i].gid] : undefined
+    if (!(startedAt > confirmed + COMPLETION_SETTLE_MS)) keep[tasks[i].gid] = true
+  }
+  for (var pending in pendingGids) if (pendingGids[pending]) keep[pending] = true
   var next = {}
-  for (var gid in marks) if (marks[gid] && present[gid]) next[gid] = true
+  for (var gid in marks) if (marks[gid] && keep[gid]) next[gid] = true
   return next
 }
 
