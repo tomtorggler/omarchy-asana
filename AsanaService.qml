@@ -158,6 +158,7 @@ Item {
     else next[task.gid] = true
     service.shownGids = next
     service.completionsPending = true
+    service.refreshOwed = false // closing the popup decides again
     if (!service.writePending(task.gid)) service.enqueueWrite({ kind: "completion", gid: task.gid, name: task.name })
   }
 
@@ -209,9 +210,8 @@ Item {
     if (op.generation === service.generation) service.applyWriteResult(op, Model.parseTaskResult(text))
     service.runNextWrite()
     // Any write can be the last one: a queued completion that was toggled
-    // back is dropped without running. With new completions in an open popup,
-    // closing it fetches instead, so they can still be undone.
-    if (service.refreshOwed && !service.completionsPending && !service.anyCompletionPending()) {
+    // back is dropped without running.
+    if (service.refreshOwed && !service.anyCompletionPending()) {
       service.refreshOwed = false
       service.refresh()
     }
@@ -223,7 +223,7 @@ Item {
         service.showNotice("Could not add “" + op.name + "”: " + result.error.message, "error")
       } else {
         service.showNotice("Added “" + result.task.name + "” to Recently assigned", "info")
-        service.refresh()
+        if (!service.refreshOwed) service.refresh() // else finishWrite does
       }
       return
     }
