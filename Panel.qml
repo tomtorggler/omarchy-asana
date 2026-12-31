@@ -6,6 +6,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
+import "ServiceLink.js" as ServiceLink
 
 // Asana "My tasks" in the bar: an icon with the number of tasks that need
 // attention, and a popup with the list view grouped by My Tasks sections.
@@ -17,7 +18,16 @@ Panel {
   ipcTarget: moduleName
   manageIpc: false
 
-  readonly property var asana: root.bar && root.bar.shell ? root.bar.shell.serviceFor(root.moduleName) : null
+  readonly property var asana: (root.bar && root.bar.shell ? root.bar.shell.serviceFor(root.moduleName) : null)
+    || root.linkedService
+  // Needed only on a replacement bar; see ServiceLink.js.
+  property var linkedService: null
+  Timer {
+    interval: 500
+    repeat: true
+    running: !root.asana
+    onTriggered: root.linkedService = ServiceLink.service
+  }
   readonly property var snapshot: asana ? asana.snapshot : null
   readonly property var counts: asana ? asana.counts : Model.summary(null, "")
   readonly property bool canWrite: asana ? asana.canWrite : false

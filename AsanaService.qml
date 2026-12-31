@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Model.js" as Model
+import "ServiceLink.js" as ServiceLink
 
 // The plugin's one service: the bar widget on every monitor binds to this
 // instance. It runs bin/asana-fetch and bin/asana-task, owns the snapshot,
@@ -248,7 +249,11 @@ Item {
     noticeTimer.restart()
   }
 
-  Component.onCompleted: mkdirProc.running = true
+  Component.onCompleted: {
+    mkdirProc.running = true
+    ServiceLink.service = service
+  }
+  Component.onDestruction: if (ServiceLink.service === service) ServiceLink.service = null
 
   Process {
     id: mkdirProc

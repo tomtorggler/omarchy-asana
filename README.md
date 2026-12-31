@@ -116,6 +116,7 @@ echo "Call the bank" | bin/asana-task add <workspace-gid>
 | `AsanaService.qml` | The plugin's one service, shared by the widget on every monitor: runs the scripts, watches the cache, fold state, write queue |
 | `TaskRow.qml`, `SectionHeader.qml` | List rows |
 | `Model.js` | Grouping, counts, date wording, result parsing (plain functions) |
+| `ServiceLink.js` | Hands the service to the widget on replacement bars, where Omarchy's lookup is missing |
 
 ## What it touches
 
